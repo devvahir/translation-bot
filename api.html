@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Voice to Text & Translation</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      max-width: 700px;
+      width: 100%;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #666;
+      font-size: 1.1rem;
+      margin-bottom: 30px;
+      opacity: 0.8;
+    }
+
+    .language-selector {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .lang-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #555;
+    }
+
+    .lang-select {
+      padding: 10px 15px;
+      border: 2px solid rgba(102, 126, 234, 0.2);
+      border-radius: 10px;
+      background: rgba(102, 126, 234, 0.05);
+      color: #555;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-width: 140px;
+    }
+
+    .lang-select:hover {
+      border-color: rgba(102, 126, 234, 0.4);
+      background: rgba(102, 126, 234, 0.1);
+    }
+
+    .lang-select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .mic-container {
+      position: relative;
+      margin: 30px 0;
+    }
+
+    .mic-button {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      font-size: 3rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mic-button:hover:not(.listening) {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+    }
+
+    .mic-button:active {
+      transform: translateY(-2px);
+    }
+
+    .mic-button.listening {
+      animation: pulse 2s infinite;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+      box-shadow: 0 10px 25px rgba(255, 107, 107, 0.4);
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .status {
+      margin: 20px 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #555;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .status.listening {
+      color: #ff6b6b;
+    }
+
+    .status.translating {
+      color: #28a745;
+    }
+
+    .loading-dots {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .loading-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: bounce 1.4s infinite ease-in-out both;
+    }
+
+    .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0); }
+      40% { transform: scale(1); }
+    }
+
+    .results-container {
+      display: flex;
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .result-box {
+      flex: 1;
+      background: #f8f9fa;
+      border-radius: 15px;
+      padding: 25px;
+      border-left: 4px solid #667eea;
+      min-height: 120px;
+      text-align: left;
+    }
+
+    .result-box.translation {
+      border-left-color: #28a745;
+    }
+
+    .result-label {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-text {
+      font-size: 1.1rem;
+      line-height: 1.6;
+      color: #555;
+      word-wrap: break-word;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-style: italic;
+      opacity: 0.7;
+    }
+
+    .result-text.has-content {
+      font-style: normal;
+      opacity: 1;
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+
+    .controls {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 25px;
+      flex-wrap: wrap;
+    }
+
+    .control-btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 25px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(102, 126, 234, 0.1);
+      color: #667eea;
+      border: 2px solid rgba(102, 126, 234, 0.2);
+    }
+
+    .control-btn:hover:not(:disabled) {
+      background: rgba(102, 126, 234, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .control-btn.translate {
+      background: rgba(40, 167, 69, 0.1);
+      color: #28a745;
+      border-color: rgba(40, 167, 69, 0.2);
+    }
+
+    .control-btn.translate:hover:not(:disabled) {
+      background: rgba(40, 167, 69, 0.2);
+    }
+
+    .error {
+      background: rgba(255, 107, 107, 0.1);
+      border-left-color: #ff6b6b;
+    }
+
+    .error .result-text {
+      color: #d63447;
+      font-style: normal;
+      opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 30px 20px;
+        margin: 10px;
+      }
+      
+      .title {
+        font-size: 2rem;
+      }
+      
+      .mic-button {
+        width: 100px;
+        height: 100px;
+        font-size: 2.5rem;
+      }
+      
+      .language-selector {
+        flex-direction: column;
+        gap: 15px;
+      }
+      
+      .results-container {
+        flex-direction: column;
+        gap: 15px;
+      }
+      
+      .controls {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .control-btn {
+        width: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">🎤 Voice to Text & Translation</h1>
+    <p class="subtitle">Speak in any language and get instant translation</p>
+    
+    <div class="language-selector">
+      <div class="lang-group">
+        <div class="lang-label">🎤 Speech Language</div>
+        <select class="lang-select" id="speechLang">
+          <option value="en-US">English (US)</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="de-DE">German</option>
+          <option value="it-IT">Italian</option>
+          <option value="pt-PT">Portuguese</option>
+          <option value="ru-RU">Russian</option>
+          <option value="ja-JP">Japanese</option>
+          <option value="ko-KR">Korean</option>
+          <option value="zh-CN">Chinese (Mandarin)</option>
+          <option value="ar-SA">Arabic</option>
+          <option value="hi-IN">Hindi</option>
+        </select>
+      </div>
+      
+      <div class="lang-group">
+        <div class="lang-label">🌍 Translate To</div>
+        <select class="lang-select" id="targetLang">
+          <option value="en">English</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="it">Italian</option>
+          <option value="pt">Portuguese</option>
+          <option value="ru">Russian</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="zh">Chinese</option>
+          <option value="ar">Arabic</option>
+          <option value="hi">Hindi</option>
+          <option value="tr">Turkish</option>
+          <option value="nl">Dutch</option>
+          <option value="sv">Swedish</option>
+          <option value="no">Norwegian</option>
+          <option value="da">Danish</option>
+          <option value="fi">Finnish</option>
+          <option value="pl">Polish</option>
+          <option value="cs">Czech</option>
+        </select>
+      </div>
+    </div>
+    
+    <div class="mic-container">
+      <button class="mic-button" id="micButton" onclick="toggleListening()">
+        🎤
+      </button>
+    </div>
+    
+    <div class="status" id="status">Ready to listen</div>
+    
+    <div class="results-container">
+      <div class="result-box" id="transcriptContainer">
+        <div class="result-label">📝 Original Text</div>
+        <div class="result-text" id="transcriptText">
+          Your speech will appear here...
+        </div>
+      </div>
+      
+      <div class="result-box translation" id="translationContainer">
+        <div class="result-label">🌍 Translation</div>
+        <div class="result-text" id="translationText">
+          Translation will appear here...
+        </div>
+      </div>
+    </div>
+    
+    <div class="controls">
+      <button class="control-btn translate" onclick="translateText()" id="translateBtn" disabled>
+        🔄 Translate
+      </button>
+      <button class="control-btn" onclick="copyText('transcript')" id="copyTranscriptBtn" disabled>
+        📋 Copy Original
+      </button>
+      <button class="control-btn" onclick="copyText('translation')" id="copyTranslationBtn" disabled>
+        📋 Copy Translation
+      </button>
+      <button class="control-btn" onclick="clearAll()" id="clearBtn">
+        🗑️ Clear All
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Check for browser support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    let recognition = null;
+    let isListening = false;
+    let currentTranscript = '';
+    
+    const micButton = document.getElementById('micButton');
+    const status = document.getElementById('status');
+    const transcriptText = document.getElementById('transcriptText');
+    const translationText = document.getElementById('translationText');
+    const transcriptContainer = document.getElementById('transcriptContainer');
+    const translationContainer = document.getElementById('translationContainer');
+    const speechLang = document.getElementById('speechLang');
+    const targetLang = document.getElementById('targetLang');
+    const translateBtn = document.getElementById('translateBtn');
+    const copyTranscriptBtn = document.getElementById('copyTranscriptBtn');
+    const copyTranslationBtn = document.getElementById('copyTranslationBtn');
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      recognition.onstart = function() {
+        isListening = true;
+        micButton.classList.add('listening');
+        micButton.innerHTML = '🔴';
+        status.innerHTML = 'Listening... <div class="loading-dots"><span></span><span></span><span></span></div>';
+        status.className = 'status listening';
+      };
+
+      recognition.onresult = function(event) {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        
+        currentTranscript = transcript;
+        transcriptText.textContent = transcript;
+        transcriptText.classList.add('has-content');
+        transcriptContainer.classList.remove('error');
+        
+        if (transcript.trim()) {
+          translateBtn.disabled = false;
+          copyTranscriptBtn.disabled = false;
+          // Auto-translate if there's content
+          setTimeout(() => {
+            if (!isListening && transcript.trim()) {
+              translateText();
+            }
+          }, 1000);
+        }
+      };
+
+      recognition.onend = function() {
+        isListening = false;
+        micButton.classList.remove('listening');
+        micButton.innerHTML = '🎤';
+        status.textContent = 'Click to speak again';
+        status.className = 'status';
+      };
+
+      recognition.onerror = function(event) {
+        isListening = false;
+        micButton.classList.remove('listening');
+        micButton.innerHTML = '🎤';
+        
+        let errorMessage = 'Recognition error';
+        switch(event.error) {
+          case 'no-speech':
+            errorMessage = 'No speech detected. Please try again.';
+            break;
+          case 'audio-capture':
+            errorMessage = 'Microphone not accessible. Please check permissions.';
+            break;
+          case 'not-allowed':
+            errorMessage = 'Microphone access denied. Please allow microphone access.';
+            break;
+          case 'network':
+            errorMessage = 'Network error. Please check your connection.';
+            break;
+          default:
+            errorMessage = `Error: ${event.error}`;
+        }
+        
+        transcriptText.textContent = errorMessage;
+        transcriptText.classList.add('has-content');
+        transcriptContainer.classList.add('error');
+        status.textContent = 'Ready to try again';
+        status.className = 'status';
+      };
+
+      // Update recognition language when changed
+      speechLang.addEventListener('change', function() {
+        recognition.lang = this.value;
+      });
+    } else {
+      status.textContent = 'Speech recognition not supported in this browser';
+      status.className = 'status';
+      micButton.disabled = true;
+      micButton.style.opacity = '0.5';
+      micButton.style.cursor = 'not-allowed';
+    }
+
+    function toggleListening() {
+      if (!recognition) return;
+      
+      if (isListening) {
+        recognition.stop();
+      } else {
+        startListening();
+      }
+    }
+
+    function startListening() {
+      if (!recognition || isListening) return;
+      
+      try {
+        recognition.lang = speechLang.value;
+        recognition.start();
+      } catch (error) {
+        console.error('Error starting recognition:', error);
+        status.textContent = 'Error starting recognition. Please try again.';
+        status.className = 'status';
+      }
+    }
+
+    async function translateText() {
+      if (!currentTranscript.trim()) return;
+      
+      const sourceLang = speechLang.value.split('-')[0]; // Get language code without region
+      const target = targetLang.value;
+      
+      if (sourceLang === target) {
+        translationText.textContent = currentTranscript;
+        translationText.classList.add('has-content');
+        copyTranslationBtn.disabled = false;
+        return;
+      }
+      
+      translateBtn.disabled = true;
+      status.innerHTML = 'Translating... <div class="loading-dots"><span></span><span></span><span></span></div>';
+      status.className = 'status translating';
+      translationContainer.classList.remove('error');
+      
+      try {
+        // Using Google Translate API through a free service
+        const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(currentTranscript)}&langpair=${sourceLang}|${target}`);
+        const data = await response.json();
+        
+        if (data.responseStatus === 200 && data.responseData.translatedText) {
+          translationText.textContent = data.responseData.translatedText;
+          translationText.classList.add('has-content');
+          copyTranslationBtn.disabled = false;
+          status.textContent = 'Translation complete!';
+        } else {
+          throw new Error('Translation failed');
+        }
+      } catch (error) {
+        console.error('Translation error:', error);
+        translationText.textContent = 'Translation failed. Please try again.';
+        translationText.classList.add('has-content');
+        translationContainer.classList.add('error');
+        status.textContent = 'Translation error';
+      }
+      
+      translateBtn.disabled = false;
+      status.className = 'status';
+      
+      setTimeout(() => {
+        if (status.textContent === 'Translation complete!' || status.textContent === 'Translation error') {
+          status.textContent = 'Ready to listen';
+        }
+      }, 3000);
+    }
+
+    function copyText(type) {
+      const text = type === 'transcript' ? transcriptText.textContent : translationText.textContent;
+      const btn = type === 'transcript' ? copyTranscriptBtn : copyTranslationBtn;
+      
+      if (text && !text.includes('will appear here') && !text.includes('failed')) {
+        navigator.clipboard.then(clipboard => {
+          clipboard.writeText(text).then(() => {
+            showCopySuccess(btn);
+          });
+        }).catch(() => {
+          // Fallback for older browsers
+          const textArea = document.createElement('textarea');
+          textArea.value = text;
+          document.body.appendChild(textArea);
+          textArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textArea);
+          showCopySuccess(btn);
+        });
+      }
+    }
+
+    function showCopySuccess(btn) {
+      const originalText = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      btn.style.background = 'rgba(40, 167, 69, 0.2)';
+      btn.style.color = '#28a745';
+      btn.style.borderColor = 'rgba(40, 167, 69, 0.3)';
+      
+      setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.background = 'rgba(102, 126, 234, 0.1)';
+        btn.style.color = '#667eea';
+        btn.style.borderColor = 'rgba(102, 126, 234, 0.2)';
+      }, 2000);
+    }
+
+    function clearAll() {
+      currentTranscript = '';
+      transcriptText.textContent = 'Your speech will appear here...';
+      translationText.textContent = 'Translation will appear here...';
+      transcriptText.classList.remove('has-content');
+      translationText.classList.remove('has-content');
+      transcriptContainer.classList.remove('error');
+      translationContainer.classList.remove('error');
+      translateBtn.disabled = true;
+      copyTranscriptBtn.disabled = true;
+      copyTranslationBtn.disabled = true;
+      
+      if (!isListening) {
+        status.textContent = 'Ready to listen';
+        status.className = 'status';
+      }
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(event) {
+      if (event.code === 'Space' && !event.target.matches('input, textarea, select')) {
+        event.preventDefault();
+        toggleListening();
+      } else if (event.ctrlKey && event.key === 't' && !translateBtn.disabled) {
+        event.preventDefault();
+        translateText();
+      }
+    });
+
+    // Auto-detect browser language for initial setup
+    const browserLang = navigator.language || navigator.userLanguage;
+    if (browserLang && speechLang.querySelector(`option[value="${browserLang}"]`)) {
+      speechLang.value = browserLang;
+    }
+  </script>
+</body>
+</html>
